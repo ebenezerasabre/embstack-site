@@ -152,6 +152,18 @@
   .stack dd:first-of-type { border-top: 0; }
   .stack dd small { display: block; color: var(--muted); font-size: 13.5px; }
 
+  .signup { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 40px; }
+  .signup form { display: grid; gap: 14px; }
+  .signup label { display: grid; gap: 6px; font-size: 14.5px; font-weight: 500; color: var(--ink); }
+  .signup input { min-height: 48px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-hi); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+  .signup input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .signup button { justify-content: center; cursor: pointer; font-family: var(--sans); }
+  .signup button[disabled] { opacity: .6; cursor: wait; }
+  .signup .fine { font-size: 13.5px; color: var(--muted); }
+  .signup .done { padding: 16px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--ink); }
+  .signup .err { color: #ff6b7a; font-size: 14.5px; }
+  :root[data-theme="light"] .signup .err { color: #B42339; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .signup .err { color: #B42339; } }
   .video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-hi); background: #000; box-shadow: var(--shadow); }
   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
@@ -170,7 +182,7 @@
     .stats { grid-template-columns: repeat(2, 1fr); }
     .stat:nth-child(3) { border-left: 0; }
     .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
-    .author { grid-template-columns: 1fr; }
+    .author, .signup { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
     .wrap { padding: 0 16px; }
@@ -178,7 +190,7 @@
     .nav .theme { margin-left: auto; }
     .hero { padding-top: 48px; }
     .track { grid-template-columns: 1fr; gap: 4px; padding: 18px; }
-    .card, .author { padding: 22px; }
+    .card, .author, .signup { padding: 22px; }
     .stat { padding: 18px; }
     .stat b { font-size: 28px; }
   }
@@ -218,8 +230,8 @@
       <h1>Learn embedded firmware <em>on the hardware</em> — in your browser.</h1>
       <p class="lead">EmbStack is a learning platform for embedded software engineers. Write bare-metal C and FreeRTOS code, run it on emulated STM32, nRF52840 and RISC-V microcontrollers, and get graded on what the hardware actually did: pins, timing, registers, UART and bus traffic.</p>
       <div class="cta">
-        <a class="btn primary" href="#lab">See the lab</a>
-        <a class="btn" href="#course">Free STM32 course</a>
+        <a class="btn primary" href="#early-access">Get early access</a>
+        <a class="btn" href="#lab">See the lab</a>
       </div>
 
       <figure class="shot">
@@ -383,6 +395,33 @@
     </div>
   </section>
 
+  <!-- ═══ EARLY ACCESS ═══ -->
+  <section id="early-access">
+    <div class="wrap">
+      <div class="signup">
+        <div>
+          <span class="eyebrow">Early access</span>
+          <h2>Be first in the lab</h2>
+          <p class="lead">Leave your name and email and you'll hear when EmbStack opens — with the free topics ready to try on day one.</p>
+        </div>
+        <div>
+          <form id="waitlist" novalidate>
+            <label>Name
+              <input name="name" type="text" autocomplete="name" required maxlength="100">
+            </label>
+            <label>Email
+              <input name="email" type="email" autocomplete="email" required maxlength="200" inputmode="email">
+            </label>
+            <button class="btn primary" type="submit">Join the early-access list</button>
+            <p class="err" id="waitlist-err" role="alert" hidden></p>
+            <p class="fine">Only used to tell you about EmbStack. Prefer Google Forms? <a href="https://forms.gle/q4ycTHYB7QP9KZ138">Sign up there</a>.</p>
+          </form>
+          <p class="done" id="waitlist-done" role="status" hidden>Thanks — you're on the list. You'll get an email when EmbStack opens.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══ AUTHOR ═══ -->
   <section id="author">
     <div class="wrap">
@@ -419,6 +458,39 @@
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) {}
   });
+
+  // Early-access list → the Google Form (the same responses sheet as forms.gle/q4ycTHYB7QP9KZ138).
+  // Google answers a cross-site post with an opaque response, so success is assumed once it's sent.
+  (function () {
+    var FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScq00b3Wi-s-Rj4-HLP_JdxzgdnNe9nrmFNYTSZw62L8GAUWw/formResponse';
+    var form = document.getElementById('waitlist');
+    var err = document.getElementById('waitlist-err');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nameEl = form.elements.namedItem('name'), emailEl = form.elements.namedItem('email');
+      var name = nameEl.value.trim(), email = emailEl.value.trim();
+      err.hidden = true;
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        err.textContent = !name ? 'Please enter your name.' : 'Please enter a valid email address.';
+        err.hidden = false;
+        (!name ? nameEl : emailEl).focus();
+        return;
+      }
+      var button = form.querySelector('button');
+      button.disabled = true; button.textContent = 'Sending…';
+      var body = new URLSearchParams({ 'entry.1561219385': name, 'emailAddress': email });
+      fetch(FORM, { method: 'POST', mode: 'no-cors', body: body })
+        .then(function () {
+          form.hidden = true;
+          document.getElementById('waitlist-done').hidden = false;
+        })
+        .catch(function () {
+          button.disabled = false; button.textContent = 'Join the early-access list';
+          err.innerHTML = 'That didn\u2019t go through. Please try again, or <a href="https://forms.gle/q4ycTHYB7QP9KZ138">sign up on Google Forms</a>.';
+          err.hidden = false;
+        });
+    });
+  })();
 </script>
 </body>
 </html>
